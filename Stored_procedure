@@ -1,0 +1,108 @@
+CREATE DATABASE BOOK
+
+CREATE TABLE Books (
+    BookID INT IDENTITY(1,1) PRIMARY KEY,
+    Title VARCHAR(100) NOT NULL,
+    Author VARCHAR(100),
+    Price DECIMAL(10,2)
+);
+
+INSERT INTO Books (Title, Author, Price)
+VALUES
+('SQL Basics', 'Ajnas', 500),
+('Advanced SQL', 'Rahul', 700);
+
+
+SELECT * FROM Books;
+
+
+CREATE TABLE BookSales (
+    SaleID INT IDENTITY(1,1) PRIMARY KEY,
+    BookID INT NOT NULL,
+    SaleDate DATE NOT NULL,
+    SaleAmount DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (BookID) REFERENCES Books(BookID)
+);
+
+INSERT INTO BookSales (BookID, SaleDate, SaleAmount)
+VALUES
+(1, '2024-01-10', 500),
+(1, '2024-02-15', 500),
+(1, '2025-01-05', 500),
+(2, '2024-03-20', 700),
+(2, '2025-02-10', 700);
+
+SELECT * FROM BookSales;
+
+
+SELECT b.Title, SUM(s.SaleAmount) AS TotalSales
+FROM Books b
+JOIN BookSales s
+ON b.BookID = s.BookID
+GROUP BY b.Title;
+
+
+SELECT b.Title, YEAR(s.SaleDate) AS SaleYear, SUM(s.SaleAmount) AS YearlySales
+FROM Books b
+JOIN BookSales s
+ON b.BookID = s.BookID
+GROUP BY b.Title, YEAR(s.SaleDate)
+ORDER BY b.Title, SaleYear;
+
+
+SELECT b.Title, SUM(s.SaleAmount) AS TotalSales
+FROM Books b
+JOIN BookSales s
+ON b.BookID = s.BookID
+GROUP BY b.Title
+HAVING SUM(s.SaleAmount) > 1000;
+
+CREATE PROCEDURE GetBookTotalSales
+    @BookTitle VARCHAR(100)
+AS
+BEGIN
+    SELECT 
+        b.Title,
+        SUM(s.SaleAmount) AS TotalSales
+    FROM Books b
+    JOIN BookSales s
+    ON b.BookID = s.BookID
+    WHERE b.Title = @BookTitle
+    GROUP BY b.Title;
+END;
+
+EXEC GetBookTotalSales 'SQL Basics';
+
+
+CREATE FUNCTION dbo.GetAverageSaleAmount()
+RETURNS DECIMAL(10,2)
+AS
+BEGIN
+    DECLARE @AvgSale DECIMAL(10,2);
+
+    SELECT @AvgSale = AVG(SaleAmount)
+    FROM BookSales;
+
+    RETURN @AvgSale;
+END;
+
+SELECT dbo.GetAverageSaleAmount() AS AverageSaleAmount;
+
+
+CREATE FUNCTION dbo.GetAverageSaleAmountByBook
+(
+    @BookID INT
+)
+RETURNS DECIMAL(10,2)
+AS
+BEGIN
+    DECLARE @AvgSale DECIMAL(10,2);
+
+    SELECT @AvgSale = AVG(SaleAmount)
+    FROM BookSales
+    WHERE BookID = @BookID;
+
+    RETURN @AvgSale;
+END;
+
+SELECT Title, dbo.GetAverageSaleAmountByBook(BookID) AS AvgSale FROM Books;
